@@ -52,6 +52,17 @@ nav .wrap{display:flex;align-items:center;gap:20px;height:64px}
 .tag{display:inline-block;font:600 11px ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:6px;background:rgba(10,17,32,.75);border:1px solid var(--line);color:var(--dim)}
 .tag.rel{color:var(--ok);border-color:rgba(56,211,159,.4)}.tag.wip{color:var(--warn);border-color:rgba(245,185,74,.4)}.tag.auto{color:var(--acc2);border-color:rgba(122,165,255,.45)}
 .empty{color:var(--dim);text-align:center;padding:60px 0;grid-column:1/-1}
+.sel{padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font:14px Archivo,sans-serif;outline:none;cursor:pointer}
+.rowhead{display:flex;align-items:baseline;gap:10px}.rowhead .sec{margin:34px 0 14px}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:220px;gap:18px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.row .tile{scroll-snap-align:start}
+.cover .ini{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.cover::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 80% 0%,rgba(255,255,255,.25),transparent 55%),repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 2px,transparent 2px 14px)}
+.cover .plat{position:absolute;right:10px;bottom:10px;font:600 11px ui-monospace,monospace;padding:3px 8px;border-radius:6px;background:rgba(10,17,32,.7);color:#dfe7f5}
+.tags{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.hero .dots{position:absolute;right:24px;bottom:22px;display:flex;gap:8px}
+.hero .dots i{width:8px;height:8px;border-radius:99px;background:rgba(255,255,255,.35);cursor:pointer;transition:width .2s}
+.hero .dots i.on{width:22px;background:#fff}
 /* detail */
 #detail{display:none}
 .back{margin:24px 0 0;color:var(--dim);cursor:pointer;display:inline-block}.back:hover{color:var(--text)}
@@ -90,7 +101,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:13px;padding:
 <body>
 <nav><div class="wrap">
   <div class="logo" onclick="showHome()"><i>▶</i>VitaPorts</div>
-  <div class="navlinks"><a href="#" onclick="showHome();return false">Browse</a><a href="#how" onclick="showHome()">How it works</a></div>
+  <div class="navlinks"><a href="#all" onclick="showHome()">Browse</a><a href="#how" onclick="showHome()">How it works</a></div>
   <span id="vitaStatus" class="pill"><span class="dot"></span><span>Vita not connected</span></span>
   <button id="connectBtn" class="btn">Connect Vita</button>
 </div></nav>
@@ -98,9 +109,13 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:13px;padding:
 <div class="wrap">
   <section id="home">
     <div class="hero" id="hero"></div>
+    <div id="rows"></div>
+    <div class="rowhead"><h2 class="sec" id="all">All ports</h2></div>
     <div class="toolbar">
       <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="q" type="search" placeholder="Search ports, games or authors" autocomplete="off"></div>
+      <select id="plat" class="sel"></select>
+      <select id="sort" class="sel"><option value="big">Big ports first</option><option value="az">A–Z</option></select>
       <div class="chips" id="chips"></div>
     </div>
     <div class="count" id="count"></div>
@@ -128,7 +143,9 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:13px;padding:
 // Set SHEET_CSV_URL to a Google Sheet "Publish to web → CSV" link to also list
 // every port from the tracker (link-only unless a recipe below matches by name).
 // ---------------------------------------------------------------------------
-const SHEET_CSV_URL = "";
+const SHEET_ID = "1_nuD1Sr5sNCtZPjWMliR-fFZDvQToUtnMwhh_dJkNeE";
+const SHEET_GID = "1739999294";
+const SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&gid=${SHEET_GID}`;
 
 const PLUGINS = {
   kubridge: {file:"kubridge.skprx", page:"https://github.com/bythos14/kubridge/releases"},
@@ -145,7 +162,7 @@ const CATALOG = [
      {kind:"folder", name:"Data", hint:"From your PC copy (Steam: steamapps\\common\\The Escapists\\Data)"},
      {kind:"folder", name:"Music", hint:"From your PC copy (Steam: steamapps\\common\\The Escapists\\Music)"}]},
    notes:"Saves and settings live in ux0:data/The Escapists/ — back it up before updating. NoTrpDrm only needed for trophies."},
-  {name:"Pokémon Emerald (Voxel)", port:"CLN-Pokemon-emerald-voxel-psvita", author:"Arfatnaik0", stage:"Release",
+  {name:"Pokémon Emerald", port:"CLN-Pokemon-emerald-voxel-psvita (voxel 3D)", author:"Arfatnaik0", stage:"Release",
    github:"https://github.com/Arfatnaik0/CLN-Pokemon-emerald-voxel-psvita",
    vpkNote:"You build the VPK from your own Emerald ROM (USA/Europe Rev 0). The self-contained build needs nothing copied.",
    notes:"Saves go to ux0:data/pokeemerald/."},
@@ -176,15 +193,22 @@ const CATALOG = [
    page:"https://www.gamebrew.org/index.php?title=NBA2K16_Vita"},
 ];
 
+// Ports from the tracker sheet (link-only unless a CATALOG recipe has the same name)
+const TRACKER = [{"name": "The Elder Scrolls V: Skyrim", "port": "OpenSK-Vita", "author": "j-w-i", "stage": "Release", "big": true, "version": "1.0.0", "notes": "Needs the original 2011 edition of Skyrim. Windows setup tool available.", "platform": "PC"}, {"name": "The Elder Scrolls IV: Oblivion", "port": "Native port", "author": "", "stage": "Release", "big": true, "platform": "PC"}, {"name": "Gran Turismo 4", "port": "Native port (PS2)", "author": "Rinnegatamante", "stage": "Release", "big": true, "platform": "PS2"}, {"name": "Sonic Adventure 2 Battle", "port": "Native static recompilation (GameCube)", "author": "", "stage": "Release", "big": true, "version": "1.0", "platform": "GameCube"}, {"name": "Sonic Adventure 2: Battle Definitive Edition", "port": "Port", "author": "", "stage": "Release", "big": true, "notes": "May be the same project as the GC recomp above; check", "platform": "GameCube"}, {"name": "NBA 2K16", "port": "NBA2K16 Vita (mobile wrapper)", "author": "SpliffCurryBeats", "stage": "Release", "big": true, "version": "0.3 (2026-12-02)", "page": "https://ko-fi.com/post/Release-NBA-2K16-iOS-port-for-PS-Vita-K5W72CSQP7", "notes": "Release post says iOS port; GameBrew lists it as Android v0.0.29. Confirm which game files are needed.", "platform": "Android"}, {"name": "Final Fantasy XII", "port": "Port", "author": "", "stage": "Release (update)", "big": true, "version": "1.0.2", "platform": "PS2"}, {"name": "Fatal Frame II: Crimson Butterfly", "port": "Port (PS2)", "author": "", "stage": "Release", "big": true, "platform": "PS2"}, {"name": "Burnout 3: Takedown", "port": "Burnout 3: Takedown Vita", "author": "", "stage": "Release", "big": true, "version": "0.9.5", "notes": "0.9.5 adds a new renderer", "platform": "PS2"}, {"name": "Tekken Tag Tournament", "port": "Port", "author": "", "stage": "Release", "big": true, "platform": "PS2"}, {"name": "Total Overdose", "port": "Native port", "author": "", "stage": "Release (playable)", "big": true, "notes": "Original campaign, 30 FPS target", "platform": "PC"}, {"name": "Age of Empires II (AoK + The Conquerors)", "port": "Port", "author": "", "stage": "Release", "big": true, "notes": "Playable; MP3 music support", "platform": "PC"}, {"name": "Age of Empires: Gold Edition", "port": "Port", "author": "", "stage": "Release", "big": true, "platform": "PC"}, {"name": "Mount & Blade: Warband", "port": "Port", "author": "", "stage": "Release (update)", "big": true, "version": "1.0.2", "platform": "PC"}, {"name": "Pokémon Stadium 2", "port": "Native port (N64)", "author": "", "stage": "Release", "big": true, "platform": "N64"}, {"name": "Digital Devil Saga", "port": "Native port (PS2)", "author": "", "stage": "Release", "big": true, "platform": "PS2"}, {"name": "Black (2006)", "port": "Native port (Xbox recompilation, black-vita)", "author": "HenryKun55", "stage": "Release", "big": true, "notes": "Per HandheldPorts: Xbox version recompilation, no emulator", "platform": "Xbox"}, {"name": "Dragon Ball Z: Budokai 3", "port": "Port", "author": "", "stage": "Release", "big": true, "platform": "PS2"}, {"name": "Chaos Legion (2003)", "port": "Native port", "author": "", "stage": "Release", "big": true, "platform": "PS2"}, {"name": "Ghost in the Shell: SAC First Assault", "port": "Native reimplementation (PC)", "author": "arielxflores", "stage": "Release (update)", "big": true, "version": "1.2", "notes": "Per HandheldPorts (v1.1): bot matches, 17 maps", "platform": "PC"}, {"name": "GoldenEye: Rogue Agent", "port": "GERA-Vita", "author": "n0man1s", "stage": "Release", "big": true, "notes": "From the original Xbox game.", "platform": "Xbox"}, {"name": "Star Wars: Rogue Squadron 3D", "port": "Vita Squadron (dynamic/static/native hybrid)", "author": "", "stage": "Release", "big": true, "notes": "Widescreen; under 50 MB total", "platform": "N64"}, {"name": "Paper Mario: The Thousand-Year Door", "port": "Paper Mario TTYD Vita", "author": "", "stage": "Release (beta)", "big": true, "version": "0.9.0", "platform": "GameCube"}, {"name": "Need for Speed: Porsche", "port": "Native port (PC)", "author": "", "stage": "Release", "big": true, "platform": "PC"}, {"name": "Pokémon Emerald", "port": "Native port (pokeemerald, voxel 3D)", "author": "Arfatnaik0", "stage": "Release", "big": true, "version": "0.6", "github": "https://github.com/Arfatnaik0/CLN-Pokemon-emerald-voxel-psvita", "notes": "Needs Emerald (USA, Europe) Rev 0 ROM, SHA-1 f3ae0881…", "platform": "GBA"}, {"name": "Crash Nitro Kart", "port": "Port (PS2)", "author": "", "stage": "Release", "big": true, "platform": "PS2"}, {"name": "Super Monkey Ball 2", "port": "Port", "author": "", "stage": "Beta", "big": true, "platform": "GameCube"}, {"name": "Resident Evil: Revelations 2 Remastered", "port": "Port", "author": "", "stage": "Beta", "big": true, "platform": "PC"}, {"name": "SSX Tricky", "port": "Port", "author": "", "stage": "Beta", "big": true, "platform": "PS2"}, {"name": "Shinobi (2002)", "port": "Hotsuma Vita (PS2)", "author": "", "stage": "Release", "big": true, "platform": "PS2"}, {"name": "Crazy Taxi 2", "port": "CrazyTaxi2Vita (static recomp of Dreamcast, based on CAB2)", "author": "PKpro4", "stage": "Release", "big": true, "github": "https://github.com/PKpro4/CrazyTaxi2Vita", "notes": "Bring your own disc image; no game code included", "platform": "Dreamcast"}, {"name": "NBA Street Showdown", "port": "Native recompilation (PSP)", "author": "", "stage": "Release", "big": true, "notes": "Matches at 60 fps.", "platform": "PSP"}, {"name": "Deus Ex: The Fall (Definitive Edition)", "port": "Port", "author": "", "stage": "Release (update)", "big": true, "version": "1.1", "platform": "Android"}, {"name": "Kingdom Hearts", "port": "Kingdom Hearts Vita Remix", "author": "", "stage": "Pre-release", "big": true, "platform": "PS2"}, {"name": "FlatOut 2", "port": "Port", "author": "PacManiac", "stage": "Release", "big": true, "platform": "PC"}, {"name": "Shadowgun", "port": "Shadowgun Vita", "author": "", "stage": "Release", "big": true, "version": "1.0", "notes": "Phone game (2011)", "platform": "Android"}, {"name": "Tekken Card Challenge", "port": "Recompilation (WonderSwan)", "author": "", "stage": "Release", "big": false, "platform": "WonderSwan"}, {"name": "Fire Pro Wrestling D (World Pro Wrestling D)", "port": "Port", "author": "", "stage": "Release", "big": false, "platform": "PS2"}, {"name": "Mushihimesama Bug Panic", "port": "Mushihimesama Bug Panic Vita", "author": "", "stage": "Release", "big": false, "platform": "Android"}, {"name": "Gangstar Rio", "port": "Gangstar Rio for Vita", "author": "", "stage": "Release (update)", "big": false, "version": "1.0.2", "platform": "Android"}, {"name": "Rusted Moss", "port": "RustedMossVita", "author": "", "stage": "Release", "big": false, "version": "0.1", "platform": "PC"}, {"name": "FTL: Faster Than Light", "port": "FTLVita", "author": "Botarguirix", "stage": "Release", "big": false, "version": "0.9.3", "github": "https://github.com/Botarguirix/FTLVita", "platform": "PC"}, {"name": "Neighbours from Hell 2", "port": "NFH2Vita", "author": "PKpro4", "stage": "Release", "big": false, "version": "1.0", "github": "https://github.com/PKpro4/NFH2Vita", "platform": "PC"}, {"name": "Charlie Murder", "port": "Port", "author": "", "stage": "Release", "big": false, "platform": "Xbox 360"}, {"name": "The Dishwasher: Vampire Smile", "port": "Port", "author": "", "stage": "Release", "big": false, "platform": "Xbox 360"}, {"name": "Dead Trigger", "port": "Port", "author": "", "stage": "Release", "big": false, "platform": "Android"}, {"name": "Vector", "port": "Port", "author": "", "stage": "Release", "big": false, "platform": "Android"}, {"name": "Sheep, Dog 'n' Wolf", "port": "reVITAlized", "author": "", "stage": "Release", "big": false, "version": "1.0", "platform": "PC"}, {"name": "Bookworm Classic", "port": "Port", "author": "", "stage": "Release", "big": false, "version": "1.00", "platform": "PC"}, {"name": "Call of Duty: World at War: Zombies", "port": "Port (iOS)", "author": "", "stage": "Release", "big": false, "notes": "iPad HD support", "platform": "iOS"}, {"name": "Tiny Wings", "port": "Port", "author": "", "stage": "Release", "big": false, "platform": "iOS"}, {"name": "Super Mario Bros. Remastered", "port": "Port", "author": "", "stage": "Release", "big": false, "platform": "PC"}, {"name": "Survivalcraft 2", "port": "Port", "author": "", "stage": "Release", "big": false, "version": "1.0", "platform": "Android"}, {"name": "Pocket Mortys", "port": "Port", "author": "", "stage": "Release?", "big": false, "notes": "Stage not clear from title", "platform": "Android"}, {"name": "Spell Sword", "port": "Spell Sword VITA", "author": "", "stage": "Release", "big": false, "version": "1.0.0", "platform": "PC"}, {"name": "World of Horror", "port": "Port", "author": "", "stage": "Beta", "big": false, "platform": "PC"}, {"name": "The Elder Scrolls Travels: Shadowkey", "port": "Native port", "author": "", "stage": "Release", "big": false, "platform": "N-Gage"}, {"name": "Saber Rider and the Star Sheriffs", "port": "Port", "author": "", "stage": "Release", "big": false, "platform": "PC"}, {"name": "Hot Wheels Stunt Track Driver", "port": "Port", "author": "", "stage": "Release", "big": false, "platform": "PC"}, {"name": "Chrono Trigger", "port": "Native port (Egg of Time)", "author": "", "stage": "Release", "big": false, "version": "0.4", "platform": "SNES"}, {"name": "The House of the Dead", "port": "Port", "author": "", "stage": "Release", "big": false, "platform": "Arcade"}, {"name": "Five Nights at Freddy's 4", "port": "Native port", "author": "", "stage": "Release", "big": false, "version": "1.0.0", "platform": "PC"}, {"name": "Implosion: Never Lose Hope", "port": "Port", "author": "", "stage": "Release", "big": false, "platform": "Android"}, {"name": "Tag After School", "port": "Port", "author": "", "stage": "Release", "big": false, "platform": "PC"}, {"name": "beatmania IIDX 16 Empress", "port": "Empress + Megamix mod", "author": "", "stage": "Release (mod)", "big": false, "notes": "A mod, not a new port", "platform": "PS2"}, {"name": "NiGHTS Collection", "port": "Port", "author": "", "stage": "Release", "big": false, "platform": "PS2"}, {"name": "The Punisher", "port": "Port", "author": "", "stage": "Release", "big": false}, {"name": "Mother Russia Bleeds", "port": "Port?", "author": "", "stage": "Release?", "big": false, "notes": "Title only says VPK; unclear if a port"}, {"name": "Yu-Gi-Oh! Legacy of the Duelist: Link Evolution", "port": "?", "author": "", "stage": "?", "big": false, "notes": "Title gives no detail"}, {"name": "No, I'm Not a Human", "port": "Unity backport", "author": "", "stage": "Showcase", "big": false, "notes": "Gameplay showcase; may not be released", "platform": "PC"}, {"name": "Left 4 Dead 2", "port": "Left 4 Dead 2 Vita", "author": "", "stage": "WIP", "big": true, "platform": "PC"}, {"name": "Bayonetta", "port": "Early native port", "author": "", "stage": "WIP", "big": true, "platform": "PC"}, {"name": "Killer7", "port": "Port", "author": "", "stage": "WIP (teaser)", "big": true, "platform": "PS2"}, {"name": "Demon's Souls", "port": "Port", "author": "", "stage": "WIP", "big": true, "version": "Update 3", "platform": "PS3"}, {"name": "BioShock", "port": "Port", "author": "", "stage": "WIP", "big": true, "platform": "PC"}, {"name": "Resident Evil 4", "port": "RE4 Enhanced for Vita", "author": "", "stage": "WIP", "big": true, "notes": "Near-stable at 150% native res.", "platform": "PC"}, {"name": "Resident Evil 5", "port": "Port", "author": "", "stage": "WIP", "big": true, "platform": "PC"}, {"name": "Mirror's Edge", "port": "Native port, custom Unreal Engine 3 runtime", "author": "", "stage": "Early WIP", "big": true, "notes": "Tutorial + Prologue running on real hardware", "platform": "PC"}, {"name": "Call of Duty: Modern Warfare 2", "port": "Full PC port", "author": "", "stage": "WIP", "big": true, "notes": "Multiplayer first", "platform": "PC"}, {"name": "Call of Duty (several games)", "port": "Ports", "author": "", "stage": "WIP", "big": true, "notes": "Title: 'Update: Your favorite COD Games'"}, {"name": "Battlefield 1942", "port": "Port", "author": "", "stage": "WIP", "big": true, "platform": "PC"}, {"name": "Persona 5", "port": "Native", "author": "", "stage": "WIP", "big": true, "notes": "'Running natively'", "platform": "PS3"}, {"name": "The Legend of Zelda: The Wind Waker", "port": "Port", "author": "", "stage": "WIP (showcase)", "big": true, "platform": "GameCube"}, {"name": "Kirby's Return to Dream Land", "port": "Port", "author": "", "stage": "WIP", "big": true, "platform": "Wii"}, {"name": "New Super Mario Bros. U Deluxe", "port": "Port", "author": "", "stage": "WIP", "big": true, "platform": "Switch"}, {"name": "Metal Gear Solid: The Twin Snakes", "port": "Port", "author": "", "stage": "WIP", "big": true, "platform": "GameCube"}, {"name": "Scarface: The World Is Yours", "port": "Port", "author": "", "stage": "WIP", "big": true, "platform": "PS2"}, {"name": "Spider-Man: Edge of Time", "port": "Port (Wii base, Xbox 360 shaders)", "author": "", "stage": "WIP", "big": true, "platform": "Wii"}, {"name": "PokéPark Wii", "port": "Port", "author": "", "stage": "WIP", "big": true, "platform": "Wii"}, {"name": "Cars: The Videogame", "port": "Port", "author": "", "stage": "WIP", "big": true, "platform": "PC"}, {"name": "South Park: The Stick of Truth", "port": "South Park SOT Vita", "author": "", "stage": "WIP", "big": true, "version": "Progress 11.12", "platform": "PC"}, {"name": "Onimusha 3", "port": "Port", "author": "", "stage": "WIP (testers wanted)", "big": true, "notes": "Widescreen", "platform": "PS2"}, {"name": "Need for Speed: Hot Pursuit", "port": "NFS Hot Pursuit - Vita", "author": "", "stage": "WIP", "big": true, "version": "Progress update 1", "platform": "PC"}, {"name": "MotorStorm: Pacific Rift", "port": "MotorStorm Pacific Rift Vita", "author": "", "stage": "WIP (screenshots)", "big": true, "platform": "PS3"}, {"name": "Tekken 4", "port": "Port", "author": "", "stage": "WIP", "big": true, "platform": "PS2"}, {"name": "The Sims (Complete Collection)", "port": "Open-source port", "author": "", "stage": "WIP", "big": true, "platform": "PC"}, {"name": "Animal Crossing: Wild World", "port": "Port", "author": "", "stage": "WIP", "big": true, "platform": "DS"}, {"name": "Shadow Hearts", "port": "Port", "author": "", "stage": "WIP", "big": true, "platform": "PS2"}, {"name": "Counter-Strike (FiveStrike)", "port": "FiveStrike", "author": "", "stage": "WIP", "big": true, "notes": "Portuguese post ('em desenvolvimento')"}, {"name": "Aliens vs. Predator: Extinction?", "port": "AvPE", "author": "", "stage": "WIP", "big": true, "notes": "Title: 'Gameplay 2 AvPE'"}, {"name": "Among Us", "port": "Port", "author": "", "stage": "WIP", "big": true, "platform": "PC"}, {"name": "Metroid Prime 2", "port": "?", "author": "", "stage": "Question / tease", "big": true, "notes": "Title is a question; may not be a port"}, {"name": "Adventure Time: Pirates of the Enchiridion", "port": "Port from decompiled Steam version", "author": "", "stage": "Very early WIP", "big": false, "platform": "PC"}, {"name": "Fullmetal Alchemist 3", "port": "Port", "author": "", "stage": "WIP", "big": false, "platform": "PS2"}, {"name": "Naruto: Clash of Ninja (series)", "port": "Ports", "author": "", "stage": "Announced", "big": false, "notes": "'Coming soon'", "platform": "GameCube"}, {"name": "NBA Jam (50?)", "port": "Port", "author": "", "stage": "WIP", "big": false, "notes": "Title: '(WIP) NBA Jam 50'"}, {"name": "Transistor", "port": "Port", "author": "", "stage": "WIP", "big": false, "notes": "Spanish post ('Avance')", "platform": "PC"}, {"name": "Wild Blood", "port": "Native port", "author": "", "stage": "WIP", "big": false, "platform": "Android"}, {"name": "Heroes of Order & Chaos", "port": "Port", "author": "", "stage": "WIP", "big": false, "platform": "Android"}, {"name": "Worms Armageddon", "port": "Open-source port", "author": "", "stage": "WIP", "big": false, "platform": "PC"}, {"name": "Bendy and the Ink Machine", "port": "BATIM on PS Vita", "author": "", "stage": "Announced", "big": false, "platform": "PC"}, {"name": "Fate", "port": "Fate Vita", "author": "", "stage": "WIP", "big": false}, {"name": "Peggle", "port": "Peggle PS Vita", "author": "", "stage": "WIP (beta testers wanted)", "big": false, "platform": "PC"}, {"name": "Audiosurf", "port": "Port", "author": "", "stage": "WIP", "big": false, "notes": "Planned for early January", "platform": "PC"}, {"name": "Sonic Heroes (PC)", "port": "Port", "author": "", "stage": "WIP (beta test)", "big": false, "platform": "PC"}, {"name": "Kingdom Hearts Union χ", "port": "?", "author": "", "stage": "?", "big": false, "notes": "Title gives no stage"}];
+const EXTRA_PLATFORM = {"The Escapists":"PC","GoldenEye 007":"N64","Crazy Taxi":"Android","Adventure Time: Heroes of Ooo":"Android","Super Mario Galaxy":"Wii","Crazy Taxi 2":"Dreamcast"};
+
 // ---------------------------------------------------------------------------
 let vitaRoot = null, ports = [], current = null;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const COVERS=["linear-gradient(135deg,#3d7bff,#8a5cff)","linear-gradient(135deg,#ff6b7a,#f5b94a)","linear-gradient(135deg,#38d39f,#3d7bff)","linear-gradient(135deg,#8a5cff,#ff6b7a)","linear-gradient(135deg,#f5b94a,#38d39f)","linear-gradient(135deg,#1fb6ff,#38d39f)"];
 const coverOf=p=>p.cover?`url('${p.cover}') center/cover`:COVERS[[...p.name].reduce((a,c)=>a+c.charCodeAt(0),0)%COVERS.length];
-const initials=p=>p.cover?"":p.name.replace(/[^A-Za-z0-9 ]/g,"").split(" ").filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase();
-const stageTag=s=>!s?"":`<span class="tag ${/wip|beta|early|alpha/i.test(s)?"wip":"rel"}">${esc(s)}</span>`;
-let filter="All";
+const initials=p=>{if(p.cover)return"";const w=p.name.replace(/[^A-Za-z0-9 ]/g," ").split(" ").filter(x=>/^[A-Za-z]/.test(x)&&!/^(the|of|and|a)$/i.test(x));return (w.length>1?w[0][0]+w[1][0]:(w[0]||p.name).slice(0,2)).toUpperCase();};
+const stageTag=s=>!s?"":`<span class="tag ${isWip(s)?"wip":"rel"}">${esc(s)}</span>`;
+let filter="All", platform="", sort="big";
+const isWip=st=>/wip|beta|early|alpha|announc|teaser|showcase|pre-release|question|\?/i.test(st||"");
+const isRel=st=>!!st&&!isWip(st);
+const portLabel=p=>/^(ports?\??|\?)$/i.test((p.port||"").trim())?"":(p.port||"");
 const hasRecipe = p => !!(p.data || (p.plugins && p.plugins.length));
 
 function parseCSV(t){const r=[];let row=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];
@@ -192,20 +216,29 @@ function parseCSV(t){const r=[];let row=[],f="",q=false;for(let i=0;i<t.length;i
  else if(c=='"')q=true;else if(c==','){row.push(f);f=""}else if(c=='\n'){row.push(f);r.push(row);row=[];f=""}else if(c!='\r')f+=c}
  if(f||row.length){row.push(f);r.push(row)}return r}
 
+const norm=n=>String(n||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
 async function loadSheet(){
   if(!SHEET_CSV_URL) return [];
   try{
-    const rows = parseCSV(await (await fetch(SHEET_CSV_URL)).text());
-    const hi = rows.findIndex(r => r.includes("Game Name"));
+    const res = await fetch(SHEET_CSV_URL); if(!res.ok) throw new Error("HTTP "+res.status);
+    const rows = parseCSV(await res.text());
+    const hi = rows.findIndex(r => r.some(c => c.trim()==="Game Name"));
     if(hi<0) return [];
-    const H = rows[hi], col = n => H.indexOf(n);
-    return rows.slice(hi+1).filter(r => r[col("Game Name")]).map(r => {
-      const gh = r[col("GitHub / Developer Page")]||"";
-      return {name:r[col("Game Name")], port:r[col("Port Name / Type")], author:r[col("Port Author(s)")],
-        stage:r[col("Development Stage")], notes:r[col("Known Issues / Notes")],
-        github:/github\.com/.test(gh)?gh:"", page:/github\.com/.test(gh)?"":gh};
-    }).filter(p => p.github || p.page);
-  }catch(e){console.warn("sheet",e);return []}
+    const H = rows[hi].map(c=>c.trim()), col = n => H.indexOf(n), get=(r,n)=>{const i=col(n);return i<0?"":(r[i]||"").trim();};
+    const isUrl = v => /^https?:\/\//i.test(v);
+    return rows.slice(hi+1).filter(r => get(r,"Game Name")).map(r => {
+      const dev = get(r,"GitHub / Developer Page").split(/[\s,]+/).find(isUrl) || "";
+      const devText = dev ? "" : get(r,"GitHub / Developer Page");
+      let notes = get(r,"Known Issues / Notes"); if(/filter view/i.test(notes)) notes="";
+      const proof = get(r,"Gameplay / Proof Link").split(/[\s,]+/).find(isUrl) || "";
+      return {name:get(r,"Game Name"), platform:get(r,"Original Platform"), stage:get(r,"Development Stage"),
+        playability:get(r,"Playability Status"), notes, proof,
+        author: get(r,"Port Author(s)") || devText, port:get(r,"Port Name / Type"),
+        verified:[get(r,"Last Verified By"),get(r,"Last Verified Date")].filter(Boolean).join(" · "),
+        github:/github\.com/i.test(dev)?dev:"", page:/github\.com/i.test(dev)?"":dev, fromSheet:true};
+      // The sheet's "Download Link" column is deliberately not used.
+    });
+  }catch(e){ console.warn("Couldn't load the tracker sheet:", e); return []; }
 }
 
 function renderChips(){
@@ -213,24 +246,56 @@ function renderChips(){
   $("#chips").innerHTML=opts.map(o=>`<button class="chip ${o===filter?"on":""}" data-f="${o}">${o}</button>`).join("");
   document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{filter=c.dataset.f;renderChips();renderList();});
 }
+function renderPlatforms(){
+  const ps=[...new Set(ports.map(p=>p.platform).filter(Boolean))].sort();
+  $("#plat").innerHTML='<option value="">All platforms</option>'+ps.map(p=>`<option>${esc(p)}</option>`).join("");
+  $("#plat").onchange=e=>{platform=e.target.value;renderList();};
+  $("#sort").onchange=e=>{sort=e.target.value;renderList();};
+}
+function tile(p){
+  return `<div class="tile" data-i="${ports.indexOf(p)}">
+    <div class="cover" style="background:${coverOf(p)}"><span class="ini">${initials(p)}</span>
+      <span class="badge">${hasRecipe(p)?'<span class="tag auto">Auto-copy</span>':""}</span>
+      ${p.platform?`<span class="plat">${esc(p.platform)}</span>`:""}</div>
+    <div class="meta"><b>${esc(p.name)}</b><small>${esc(p.author||portLabel(p)||(p.platform?p.platform+" port":""))}</small>
+      <div class="tags">${stageTag(p.stage)}${/complete|fully|^playable/i.test(p.playability||"")?'<span class="tag rel">Playable</span>':""}${p.version?`<span class="tag">v${esc(String(p.version).replace(/^v/i,""))}</span>`:""}</div></div></div>`;
+}
+function bindTiles(root){ root.querySelectorAll(".tile").forEach(el=>el.onclick=()=>select(ports[+el.dataset.i])); }
+const FEATURED=["The Elder Scrolls V: Skyrim","The Elder Scrolls IV: Oblivion","Gran Turismo 4","Sonic Adventure 2 Battle","Final Fantasy XII","Burnout 3: Takedown"];
+const featRank=p=>{const i=FEATURED.indexOf(p.name);return i<0?99:i;};
+let heroIdx=0, heroTimer=null;
 function renderHero(){
-  const p=ports.find(x=>hasRecipe(x))||ports[0]; if(!p) return;
+  const FEAT=FEATURED;
+  const _unused=["The Elder Scrolls V: Skyrim","The Elder Scrolls IV: Oblivion","Gran Turismo 4","Sonic Adventure 2 Battle","Final Fantasy XII","Burnout 3: Takedown"];
+  const picks=FEAT.map(n=>ports.find(p=>p.name===n)).filter(Boolean);
+  if(!picks.length) return;
+  const p=picks[heroIdx%picks.length];
   $("#hero").innerHTML=`<div class="art" style="background:${coverOf(p)}"></div><div class="in">
-    <div class="eyebrow">Featured port</div><h2>${esc(p.name)}</h2>
-    <p>${esc(p.port||"")}${p.author?" by "+esc(p.author):""}. Connect your Vita and we'll put everything where it belongs.</p>
-    <button class="btn" id="heroBtn">Set it up</button></div>`;
+    <div class="eyebrow">Featured port${p.platform?" · from "+esc(p.platform):""}</div><h2>${esc(p.name)}</h2>
+    <p>${[esc(portLabel(p)),p.author?"by "+esc(p.author):""].filter(Boolean).join(" ")}${portLabel(p)||p.author?". ":""}${esc(p.notes||"")}</p>
+    <button class="btn" id="heroBtn">View port</button></div>
+    <div class="dots">${picks.map((_,i)=>`<i class="${i===heroIdx%picks.length?"on":""}" data-h="${i}"></i>`).join("")}</div>`;
   $("#heroBtn").onclick=()=>select(p);
+  document.querySelectorAll(".dots i").forEach(d=>d.onclick=()=>{heroIdx=+d.dataset.h;renderHero();restartHero();});
+}
+function restartHero(){ clearInterval(heroTimer); heroTimer=setInterval(()=>{heroIdx++;if($("#home").style.display!=="none")renderHero();},7000); }
+function renderRows(){
+  const rows=[["Big releases",p=>p.big&&isRel(p.stage)],["Big projects in progress",p=>p.big&&isWip(p.stage)],["Ready to auto-copy",hasRecipe]];
+  $("#rows").innerHTML=rows.map(([t,f],i)=>{const it=ports.filter(f).sort((a,b)=>featRank(a)-featRank(b)||a.name.localeCompare(b.name)); return it.length?`<div class="rowhead"><h2 class="sec">${t}</h2><span class="status">${it.length}</span></div><div class="row" id="row${i}">${it.map(tile).join("")}</div>`:"";}).join("");
+  bindTiles($("#rows"));
 }
 function renderList(){
   const q=$("#q").value.toLowerCase().trim();
-  const items=ports.filter(p=>(!q||[p.name,p.port,p.author].join(" ").toLowerCase().includes(q))
-    &&(filter==="All"||(filter==="Auto-copy"?hasRecipe(p):filter==="WIP"?/wip|beta|early|alpha/i.test(p.stage||""):/release/i.test(p.stage||"")&&!/beta/i.test(p.stage||""))));
-  $("#count").textContent=`${items.length} port${items.length===1?"":"s"}`;
-  $("#list").innerHTML=items.map(p=>`<div class="tile" data-i="${ports.indexOf(p)}">
-    <div class="cover" style="background:${coverOf(p)}">${initials(p)}<span class="badge">${hasRecipe(p)?'<span class="tag auto">Auto-copy</span>':""}</span></div>
-    <div class="meta"><b>${esc(p.name)}</b><small>${esc(p.author||p.port||"")}</small><div style="margin-top:8px">${stageTag(p.stage)}</div></div></div>`).join("")
-    ||'<div class="empty">No ports match that search.</div>';
-  document.querySelectorAll(".tile").forEach(el=>el.onclick=()=>select(ports[+el.dataset.i]));
+  let items=ports.filter(p=>(!q||[p.name,p.port,p.author,p.platform,p.notes].join(" ").toLowerCase().includes(q))
+    &&(!platform||p.platform===platform)
+    &&(filter==="All"||(filter==="Auto-copy"?hasRecipe(p):filter==="WIP"?isWip(p.stage):isRel(p.stage))));
+  if(sort==="big") items.sort((a,b)=>(b.big?1:0)-(a.big?1:0)||(hasRecipe(b)?1:0)-(hasRecipe(a)?1:0)||a.name.localeCompare(b.name));
+  else items.sort((a,b)=>a.name.localeCompare(b.name));
+  const searching=q||platform||filter!=="All";
+  $("#rows").style.display=searching?"none":"block";
+  $("#count").textContent=`${items.length} of ${ports.length} ports`;
+  $("#list").innerHTML=items.map(tile).join("")||'<div class="empty">No ports match that search.</div>';
+  bindTiles($("#list"));
 }
 function showHome(){ $("#detail").style.display="none"; $("#home").style.display="block"; current=null; }
 function select(p){ current=p; $("#home").style.display="none"; $("#detail").style.display="block"; renderDetail(); scrollTo(0,0); }
@@ -253,24 +318,26 @@ function renderDetail(){
   $("#detail").innerHTML=`<a class="back" onclick="showHome()">← All ports</a>
    <div class="dhero"><div class="art" style="background:${coverOf(p)}"></div><div class="in">
      <div>${stageTag(p.stage)} ${hasRecipe(p)?'<span class="tag auto">Auto-copy</span>':""}</div>
-     <h2>${esc(p.name)}</h2><div class="status">${esc(p.port||"")}${p.author?" · by "+esc(p.author):""}</div></div></div>
+     <h2>${esc(p.name)}</h2><div class="status">${[esc(portLabel(p)),p.author?"by "+esc(p.author):""].filter(Boolean).join(" · ")}</div></div></div>
    <div class="cols"><div>
      ${steps.length?`<div class="panel"><h3><span class="num">01</span>Copy files to your Vita</h3>
        <p class="sub">Pick your files, then copy. Nothing leaves your computer except to your Vita.</p>${steps.join("")}
        <div style="margin-top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn" id="goBtn">Copy to Vita</button><span id="goStatus" class="status"></span></div>
        <div class="bar" id="prog" hidden><i></i></div><div id="log" class="log"></div></div>`
-     :`<div class="panel"><h3><span class="num">01</span>Copy files</h3><p class="sub" style="margin:0">There's no automatic setup for this port yet. Follow the steps on its official page.</p></div>`}
+     :`<div class="panel"><h3><span class="num">01</span>Copy files</h3><p class="sub" style="margin:0">There's no automatic setup for this port yet. Follow the install steps on its official page.</p></div>`}
      <div class="panel"><h3><span class="num">02</span>Install the VPK</h3>
        <p class="sub" style="margin:0">Download the VPK from the official page, copy it to <code>ux0:downloads/</code> (or install it straight from VitaDB/VHBB), then highlight it in VitaShell and press <b>X</b>.
        ${(p.plugins||[]).length?"<br><span class='warn'>Reboot your Vita afterwards so the new plugins load.</span>":""}</p>
        ${p.vpkNote?`<p class="warn" style="margin:10px 0 0">${esc(p.vpkNote)}</p>`:""}</div>
    </div><div>
      <div class="panel"><h3>Get the port</h3>
-       ${link?`<a class="linkbtn" href="${esc(link)}" target="_blank" rel="noopener"><span>${p.github?"Official GitHub":"Port page"}</span><span>↗</span></a>`:""}
-       <a class="linkbtn" href="${vdb}" target="_blank" rel="noopener"><span>Search VitaDB</span><span>↗</span></a></div>
+       ${link?`<a class="linkbtn" href="${esc(link)}" target="_blank" rel="noopener"><span>${p.github?"Official GitHub":"Port page"}</span><span>↗</span></a>`
+         :`<p class="sub" style="margin:0 0 4px">Official page not added yet.</p><a class="linkbtn" href="https://github.com/search?type=repositories&q=${encodeURIComponent(p.name+" vita")}" target="_blank" rel="noopener"><span>Search GitHub</span><span>↗</span></a>`}
+       <a class="linkbtn" href="${vdb}" target="_blank" rel="noopener"><span>Search VitaDB</span><span>↗</span></a>
+       ${p.proof?`<a class="linkbtn" href="${esc(p.proof)}" target="_blank" rel="noopener"><span>Gameplay video</span><span>↗</span></a>`:""}</div>
      <div class="panel"><h3>Details</h3><dl class="facts">
-       ${p.port?`<dt>Port</dt><dd>${esc(p.port)}</dd>`:""}${p.author?`<dt>Author</dt><dd>${esc(p.author)}</dd>`:""}
-       ${p.stage?`<dt>Stage</dt><dd>${esc(p.stage)}</dd>`:""}${p.data?`<dt>Data folder</dt><dd><code>ux0:data/${esc(p.data.dest)}</code></dd>`:""}
+       ${portLabel(p)?`<dt>Port</dt><dd>${esc(portLabel(p))}</dd>`:""}${p.author?`<dt>Author</dt><dd>${esc(p.author)}</dd>`:""}
+       ${p.platform?`<dt>Original</dt><dd>${esc(p.platform)}</dd>`:""}${p.stage?`<dt>Stage</dt><dd>${esc(p.stage)}</dd>`:""}${p.version?`<dt>Version</dt><dd>${esc(p.version)}</dd>`:""}${p.playability?`<dt>Playable</dt><dd>${esc(p.playability)}</dd>`:""}${p.verified?`<dt>Verified</dt><dd>${esc(p.verified)}</dd>`:""}${p.data?`<dt>Data folder</dt><dd><code>ux0:data/${esc(p.data.dest)}</code></dd>`:""}
        ${(p.plugins||[]).length?`<dt>Plugins</dt><dd>${p.plugins.join(", ")}</dd>`:""}</dl>
        ${p.notes?`<p class="status" style="margin:12px 0 0">${esc(p.notes)}</p>`:""}</div>
    </div></div>`;
@@ -390,18 +457,21 @@ async function runCopy(){
 
 // ---- start -----------------------------------------------------------------
 (async function init(){
+  restartHero();
   if(!window.showDirectoryPicker){
     $("#connectBtn").disabled=true;
     $("#vitaStatus").lastElementChild.textContent="Use Chrome or Edge on a computer";
   }
   $("#connectBtn").onclick=connect;
   $("#q").oninput=renderList;
+  $("#count").textContent="Loading ports…";
   const sheet = await loadSheet();
-  const byName = new Map(CATALOG.map(p=>[p.name.toLowerCase(),p]));
+  const byName = new Map(CATALOG.map(p=>[norm(p.name),p]));
   ports = [...CATALOG];
-  for(const s of sheet){ const k=s.name.toLowerCase(); if(byName.has(k)){ const c=byName.get(k); for(const f in s) if(!c[f]&&s[f]) c[f]=s[f]; } else ports.push(s); }
+  for(const c of CATALOG) if(EXTRA_PLATFORM[c.name]) c.platform=EXTRA_PLATFORM[c.name];
+  for(const s of [...TRACKER, ...sheet]){ const k=norm(s.name); if(byName.has(k)){ const c=byName.get(k); for(const f in s){ if(s[f]==null||s[f]==="") continue; if(c[f]==null||c[f]===""||(s.fromSheet&&["stage","playability","notes","proof","verified"].includes(f)&&!c.data)) c[f]=s[f]; } } else { ports.push(s); byName.set(k,s); } }
   ports.sort((a,b)=>a.name.localeCompare(b.name));
-  renderChips(); renderHero(); renderList();
+  renderChips(); renderPlatforms(); renderHero(); renderRows(); renderList();
 })();
 </script>
 </body>
