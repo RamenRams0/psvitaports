@@ -1,0 +1,6 @@
+Optional: put kubridge.skprx and fd_fix.skprx in this folder and the site will copy
+them to the Vita by itself. Without them, the site asks the visitor to download and
+pick the file. Check each plugin's license before hosting it here:
+  https://github.com/bythos14/kubridge/releases
+  https://github.com/TheOfficialFloW/FdFix/releases
+libshacccg.suprx can't be hosted: it's Sony's. Visitors get it with ShaRKBR33D on the Vita.

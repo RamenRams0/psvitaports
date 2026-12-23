@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VitaPorts — every PS Vita port, one place</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1829;--bg2:#141f35;--card:#18243d;--line:#24324f;--text:#f4f8fc;--dim:#8d9bb5;--acc:#3d7bff;--acc2:#7aa5ff;--ok:#38d39f;--warn:#f5b94a;--bad:#ff6b7a;--r:14px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:15px/1.55 Archivo,system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+a{color:var(--acc2);text-decoration:none}a:hover{text-decoration:underline}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px}
+code{background:#0a1120;border:1px solid var(--line);padding:1px 6px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+nav{position:sticky;top:0;z-index:5;background:rgba(15,24,41,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:20px;height:64px}
+.logo{font-weight:800;font-size:19px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px;cursor:pointer}
+.logo i{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--acc),#8a5cff);display:grid;place-items:center;font-style:normal;font-size:14px}
+.navlinks{display:flex;gap:18px;flex:1}.navlinks a{color:var(--dim);font-weight:500}.navlinks a:hover{color:var(--text);text-decoration:none}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:600 14px Archivo,sans-serif;cursor:pointer;transition:filter .15s}
+.btn:hover{filter:brightness(1.12)}.btn:disabled{opacity:.4;cursor:not-allowed;filter:none}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}.btn.ghost:hover{border-color:var(--acc2)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--dim)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dim)}.pill.on{color:var(--ok)}.pill.on .dot{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.hero{margin:28px 0 8px;border-radius:20px;overflow:hidden;position:relative;min-height:300px;display:flex;align-items:flex-end;border:1px solid var(--line)}
+.hero .art{position:absolute;inset:0;background-size:cover;background-position:center}
+.hero .art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,24,41,.96) 0%,rgba(15,24,41,.7) 45%,rgba(15,24,41,.1) 100%)}
+.hero .in{position:relative;padding:36px;max-width:560px}
+.eyebrow{font:600 12px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--acc2)}
+.hero h2{font-size:40px;line-height:1.05;letter-spacing:-.03em;margin:8px 0 10px;font-weight:800}
+.hero p{color:#c6d0e2;margin:0 0 20px}
+.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:28px 0 18px}
+.search{flex:1;min-width:240px;position:relative}
+.search input{width:100%;padding:12px 14px 12px 40px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font:15px Archivo,sans-serif;outline:none}
+.search input:focus{border-color:var(--acc)}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);opacity:.5}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:transparent;color:var(--dim);border-radius:99px;padding:7px 14px;font:500 13px Archivo,sans-serif;cursor:pointer}
+.chip.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.count{color:var(--dim);font-size:13px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin-bottom:60px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s}
+.tile:hover{transform:translateY(-3px);border-color:var(--acc)}
+.cover{aspect-ratio:16/10;background-size:cover;background-position:center;position:relative;display:grid;place-items:center;font-weight:800;font-size:30px;letter-spacing:-.03em;color:rgba(255,255,255,.9)}
+.cover .badge{position:absolute;top:10px;left:10px}
+.tile .meta{padding:12px 14px 14px}
+.tile b{display:block;font-size:15px;line-height:1.3}
+.tile small{color:var(--dim);font-size:12.5px}
+.tag{display:inline-block;font:600 11px ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:6px;background:rgba(10,17,32,.75);border:1px solid var(--line);color:var(--dim)}
+.tag.rel{color:var(--ok);border-color:rgba(56,211,159,.4)}.tag.wip{color:var(--warn);border-color:rgba(245,185,74,.4)}.tag.auto{color:var(--acc2);border-color:rgba(122,165,255,.45)}
+.empty{color:var(--dim);text-align:center;padding:60px 0;grid-column:1/-1}
+/* detail */
+#detail{display:none}
+.back{margin:24px 0 0;color:var(--dim);cursor:pointer;display:inline-block}.back:hover{color:var(--text)}
+.dhero{margin-top:14px;border-radius:20px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.dhero .art{height:220px;background-size:cover;background-position:center}
+.dhero .in{padding:22px 28px;background:linear-gradient(180deg,rgba(15,24,41,0),var(--bg2) 40%);margin-top:-90px;position:relative}
+.dhero h2{font-size:34px;letter-spacing:-.03em;margin:6px 0 4px;font-weight:800}
+.cols{display:grid;grid-template-columns:1fr 320px;gap:22px;margin:22px 0 60px}
+@media(max-width:900px){.cols{grid-template-columns:1fr}.hero h2{font-size:30px}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:18px}
+.panel h3{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:10px}
+.panel h3 .num{font:700 12px ui-monospace,monospace;color:var(--acc2);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+.sub{color:var(--dim);font-size:14px;margin:0 0 10px}
+.step{display:flex;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.step:first-child{border-top:0}
+.step .n{width:26px;height:26px;border-radius:8px;background:var(--bg2);border:1px solid var(--line);display:grid;place-items:center;font:600 12px ui-monospace,monospace;flex:none;color:var(--dim)}
+.step.done .n{background:var(--ok);border-color:var(--ok);color:#06281c}
+.step .body{flex:1;min-width:0}
+.dest{display:block;margin:4px 0;word-break:break-all}
+.status{font-size:13.5px;color:var(--dim)}.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}
+.warn{color:var(--warn)}
+.bar{height:8px;border-radius:99px;background:var(--bg2);overflow:hidden;margin-top:14px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),#8a5cff);transition:width .2s}
+.log{font:12px/1.5 ui-monospace,Consolas,monospace;color:var(--dim);white-space:pre-wrap;max-height:200px;overflow:auto;margin-top:10px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:14px;margin:0}
+.facts dt{color:var(--dim)}.facts dd{margin:0}
+.linkbtn{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:10px;margin-top:10px;color:var(--text)}
+.linkbtn:hover{border-color:var(--acc2);text-decoration:none}
+/* how it works */
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:10px 0 70px}
+@media(max-width:800px){.how{grid-template-columns:1fr}}
+.how .panel{margin:0}.how .big{font:800 34px Archivo,system-ui,sans-serif;color:var(--acc2);letter-spacing:-.03em}
+h2.sec{font-size:24px;letter-spacing:-.02em;margin:40px 0 14px}
+footer{border-top:1px solid var(--line);color:var(--dim);font-size:13px;padding:22px 0 40px}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <div class="logo" onclick="showHome()"><i>▶</i>VitaPorts</div>
+  <div class="navlinks"><a href="#" onclick="showHome();return false">Browse</a><a href="#how" onclick="showHome()">How it works</a></div>
+  <span id="vitaStatus" class="pill"><span class="dot"></span><span>Vita not connected</span></span>
+  <button id="connectBtn" class="btn">Connect Vita</button>
+</div></nav>
+
+<div class="wrap">
+  <section id="home">
+    <div class="hero" id="hero"></div>
+    <div class="toolbar">
+      <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search ports, games or authors" autocomplete="off"></div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="count" id="count"></div>
+    <div class="grid" id="list"></div>
+
+    <h2 class="sec" id="how">How it works</h2>
+    <div class="how">
+      <div class="panel"><div class="big">01</div><h3>Connect your Vita</h3><p class="sub">In VitaShell press START, set <i>Select USB device</i> to <b>Memory Card</b>, then press SELECT and plug in the cable. Click <b>Connect Vita</b> and choose the drive.</p></div>
+      <div class="panel"><div class="big">02</div><h3>Pick a port, add your files</h3><p class="sub">Choose the game files from your own copy. We copy them, plus any plugins the port needs, to the right folders.</p></div>
+      <div class="panel"><div class="big">03</div><h3>Install the VPK</h3><p class="sub">Grab the VPK from the official GitHub page or VitaDB and install it in VitaShell. That's it.</p></div>
+    </div>
+  </section>
+
+  <section id="detail"></section>
+</div>
+<footer><div class="wrap">VitaPorts doesn't host or upload game files — bring your own copy. Ports belong to their developers; links go to their official pages. Works in Chrome or Edge on a computer.</div></footer>
+<script>
+// ---------------------------------------------------------------------------
+// Port catalog. Each entry can describe what to copy to the Vita.
+//   plugins: kernel plugins to put in ux0:tai and add under *KERNEL
+//   shacccg: needs libshacccg.suprx (installed once with ShaRKBR33D)
+//   data.dest: folder under ux0:data/
+//   data.items: things the user supplies. kind "file" or "folder";
+//     saveAs renames a file; into puts it in a subfolder of dest.
+// Set SHEET_CSV_URL to a Google Sheet "Publish to web → CSV" link to also list
+// every port from the tracker (link-only unless a recipe below matches by name).
+// ---------------------------------------------------------------------------
+const SHEET_CSV_URL = "";
+
+const PLUGINS = {
+  kubridge: {file:"kubridge.skprx", page:"https://github.com/bythos14/kubridge/releases"},
+  fd_fix:   {file:"fd_fix.skprx",   page:"https://github.com/TheOfficialFloW/FdFix/releases"},
+};
+const SHARK_PAGE = "https://github.com/Rinnegatamante/ShaRKBR33D/releases";
+
+const CATALOG = [
+  {name:"The Escapists", port:"TheEscapistsVita", author:"Atom3x", stage:"WIP",
+   github:"https://github.com/Atom3x/TheEscapistsVita",
+   vpkNote:"No prebuilt VPK yet — it has to be built from the repo.",
+   data:{dest:"theescapists", items:[
+     {kind:"file", name:"Assets.dat", hint:"Comes in the port's GitHub repo"},
+     {kind:"folder", name:"Data", hint:"From your PC copy (Steam: steamapps\\common\\The Escapists\\Data)"},
+     {kind:"folder", name:"Music", hint:"From your PC copy (Steam: steamapps\\common\\The Escapists\\Music)"}]},
+   notes:"Saves and settings live in ux0:data/The Escapists/ — back it up before updating. NoTrpDrm only needed for trophies."},
+  {name:"Pokémon Emerald (Voxel)", port:"CLN-Pokemon-emerald-voxel-psvita", author:"Arfatnaik0", stage:"Release",
+   github:"https://github.com/Arfatnaik0/CLN-Pokemon-emerald-voxel-psvita",
+   vpkNote:"You build the VPK from your own Emerald ROM (USA/Europe Rev 0). The self-contained build needs nothing copied.",
+   notes:"Saves go to ux0:data/pokeemerald/."},
+  {name:"GoldenEye 007", port:"GE007 Vita", author:"kaziema", stage:"Release",
+   page:"https://www.gamebrew.org/wiki/GE007_Vita", shacccg:true,
+   data:{dest:"GoldenEye007", items:[
+     {kind:"file", name:"N64 ROM (US, .z64)", saveAs:"baserom.u.z64", accept:".z64", hint:"Your own US ROM in .z64 format"}]}},
+  {name:"Crazy Taxi", port:"Crazy Taxi Vita (Android)", author:"TheFloW, Rinnegatamante", stage:"Release",
+   page:"https://www.gamebrew.org/wiki/Crazy_Taxi_Vita", plugins:["kubridge","fd_fix"], shacccg:true,
+   data:{dest:"crazytaxi", items:[
+     {kind:"file", name:"Game .obb", saveAs:"main.obb", accept:".obb", hint:"From your Android copy of Crazy Taxi Classic"},
+     {kind:"file", name:"libgl2jni.so", accept:".so", hint:"Extract from the APK's lib/armeabi-v7a folder"}]}},
+  {name:"Adventure Time: Heroes of Ooo", port:"ATVITA (Android)", author:"", stage:"Release",
+   page:"https://www.gamebrew.org/wiki/ATVITA", plugins:["kubridge"], shacccg:true,
+   data:{dest:"AdventureTimeVita", items:[
+     {kind:"file", name:"APK (v1.0.8)", saveAs:"game.apk", accept:".apk", hint:"Your own APK, com.globalfun.adventuretime.free"}]}},
+  {name:"Super Mario Galaxy", port:"galaxy-vita", author:"CBOC Vita Lab", stage:"Release",
+   github:"https://github.com/CBOC-Vita-Lab/galaxy-vita", shacccg:true,
+   vpkNote:"Game files have to be prepared from your Wii disc first — use CBOC Vita Installer for this one.",
+   notes:"Needs ~2.5 GB free and a Wii USA (RMGE01) disc image."},
+  {name:"Crazy Taxi 2", port:"CrazyTaxi2Vita (Dreamcast recomp)", author:"PKpro4", stage:"Release",
+   github:"https://github.com/PKpro4/CrazyTaxi2Vita", notes:"Bring your own disc image; see the repo for where it goes."},
+  {name:"FTL: Faster Than Light", port:"FTLVita", author:"Botarguirix", stage:"Release",
+   github:"https://github.com/Botarguirix/FTLVita"},
+  {name:"Neighbours from Hell 2", port:"NFH2Vita", author:"PKpro4", stage:"Release",
+   github:"https://github.com/PKpro4/NFH2Vita"},
+  {name:"NBA 2K16", port:"NBA2K16 Vita", author:"SpliffCurryBeats", stage:"Release",
+   page:"https://www.gamebrew.org/index.php?title=NBA2K16_Vita"},
+];
+
+// ---------------------------------------------------------------------------
+let vitaRoot = null, ports = [], current = null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const COVERS=["linear-gradient(135deg,#3d7bff,#8a5cff)","linear-gradient(135deg,#ff6b7a,#f5b94a)","linear-gradient(135deg,#38d39f,#3d7bff)","linear-gradient(135deg,#8a5cff,#ff6b7a)","linear-gradient(135deg,#f5b94a,#38d39f)","linear-gradient(135deg,#1fb6ff,#38d39f)"];
+const coverOf=p=>p.cover?`url('${p.cover}') center/cover`:COVERS[[...p.name].reduce((a,c)=>a+c.charCodeAt(0),0)%COVERS.length];
+const initials=p=>p.cover?"":p.name.replace(/[^A-Za-z0-9 ]/g,"").split(" ").filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+const stageTag=s=>!s?"":`<span class="tag ${/wip|beta|early|alpha/i.test(s)?"wip":"rel"}">${esc(s)}</span>`;
+let filter="All";
+const hasRecipe = p => !!(p.data || (p.plugins && p.plugins.length));
+
+function parseCSV(t){const r=[];let row=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];
+ if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+ else if(c=='"')q=true;else if(c==','){row.push(f);f=""}else if(c=='\n'){row.push(f);r.push(row);row=[];f=""}else if(c!='\r')f+=c}
+ if(f||row.length){row.push(f);r.push(row)}return r}
+
+async function loadSheet(){
+  if(!SHEET_CSV_URL) return [];
+  try{
+    const rows = parseCSV(await (await fetch(SHEET_CSV_URL)).text());
+    const hi = rows.findIndex(r => r.includes("Game Name"));
+    if(hi<0) return [];
+    const H = rows[hi], col = n => H.indexOf(n);
+    return rows.slice(hi+1).filter(r => r[col("Game Name")]).map(r => {
+      const gh = r[col("GitHub / Developer Page")]||"";
+      return {name:r[col("Game Name")], port:r[col("Port Name / Type")], author:r[col("Port Author(s)")],
+        stage:r[col("Development Stage")], notes:r[col("Known Issues / Notes")],
+        github:/github\.com/.test(gh)?gh:"", page:/github\.com/.test(gh)?"":gh};
+    }).filter(p => p.github || p.page);
+  }catch(e){console.warn("sheet",e);return []}
+}
+
+function renderChips(){
+  const opts=["All","Release","WIP","Auto-copy"];
+  $("#chips").innerHTML=opts.map(o=>`<button class="chip ${o===filter?"on":""}" data-f="${o}">${o}</button>`).join("");
+  document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{filter=c.dataset.f;renderChips();renderList();});
+}
+function renderHero(){
+  const p=ports.find(x=>hasRecipe(x))||ports[0]; if(!p) return;
+  $("#hero").innerHTML=`<div class="art" style="background:${coverOf(p)}"></div><div class="in">
+    <div class="eyebrow">Featured port</div><h2>${esc(p.name)}</h2>
+    <p>${esc(p.port||"")}${p.author?" by "+esc(p.author):""}. Connect your Vita and we'll put everything where it belongs.</p>
+    <button class="btn" id="heroBtn">Set it up</button></div>`;
+  $("#heroBtn").onclick=()=>select(p);
+}
+function renderList(){
+  const q=$("#q").value.toLowerCase().trim();
+  const items=ports.filter(p=>(!q||[p.name,p.port,p.author].join(" ").toLowerCase().includes(q))
+    &&(filter==="All"||(filter==="Auto-copy"?hasRecipe(p):filter==="WIP"?/wip|beta|early|alpha/i.test(p.stage||""):/release/i.test(p.stage||"")&&!/beta/i.test(p.stage||""))));
+  $("#count").textContent=`${items.length} port${items.length===1?"":"s"}`;
+  $("#list").innerHTML=items.map(p=>`<div class="tile" data-i="${ports.indexOf(p)}">
+    <div class="cover" style="background:${coverOf(p)}">${initials(p)}<span class="badge">${hasRecipe(p)?'<span class="tag auto">Auto-copy</span>':""}</span></div>
+    <div class="meta"><b>${esc(p.name)}</b><small>${esc(p.author||p.port||"")}</small><div style="margin-top:8px">${stageTag(p.stage)}</div></div></div>`).join("")
+    ||'<div class="empty">No ports match that search.</div>';
+  document.querySelectorAll(".tile").forEach(el=>el.onclick=()=>select(ports[+el.dataset.i]));
+}
+function showHome(){ $("#detail").style.display="none"; $("#home").style.display="block"; current=null; }
+function select(p){ current=p; $("#home").style.display="none"; $("#detail").style.display="block"; renderDetail(); scrollTo(0,0); }
+
+function renderDetail(){
+  const p=current; if(!p) return;
+  const link=p.github||p.page;
+  const vdb="https://www.rinnegatamante.eu/vitadb/#/search/"+encodeURIComponent(p.name);
+  let steps=[];
+  if(p.shacccg) steps.push(`<div class="step"><div class="n">!</div><div class="body"><b>Shader compiler</b> <span class="mono status">libshacccg.suprx</span>
+    <div class="status">Needed once per Vita. It's Sony's, so it can't be copied from here: run <a href="${SHARK_PAGE}" target="_blank" rel="noopener">ShaRKBR33D</a> on your Vita and it extracts it for you. Skip this if you've done it before.</div></div></div>`);
+  (p.plugins||[]).forEach(k=>steps.push(`<div class="step" id="pl-${k}"><div class="n">P</div><div class="body"><b>${PLUGINS[k].file}</b>
+    <code class="dest">ux0:tai/${PLUGINS[k].file}</code><span class="status" id="pls-${k}">Copied and added under *KERNEL in ux0:tai/config.txt</span></div></div>`));
+  (p.data?.items||[]).forEach((it,i)=>steps.push(`<div class="step" id="st-${i}"><div class="n">${i+1}</div><div class="body">
+    <b>${esc(it.name)}</b>${it.kind==="folder"?' <span class="status">folder</span>':""}
+    <code class="dest">ux0:data/${esc(p.data.dest)}/${esc(it.into?it.into+"/":"")}${esc(it.kind==="folder"?it.name+"/":(it.saveAs||it.name))}</code>
+    <div class="status">${esc(it.hint||"")}</div>
+    <div style="margin-top:8px"><button class="btn ghost" data-pick="${i}">Choose ${it.kind==="folder"?"folder":"file"}</button> <span class="status" id="pk-${i}"></span></div></div></div>`));
+
+  $("#detail").innerHTML=`<a class="back" onclick="showHome()">← All ports</a>
+   <div class="dhero"><div class="art" style="background:${coverOf(p)}"></div><div class="in">
+     <div>${stageTag(p.stage)} ${hasRecipe(p)?'<span class="tag auto">Auto-copy</span>':""}</div>
+     <h2>${esc(p.name)}</h2><div class="status">${esc(p.port||"")}${p.author?" · by "+esc(p.author):""}</div></div></div>
+   <div class="cols"><div>
+     ${steps.length?`<div class="panel"><h3><span class="num">01</span>Copy files to your Vita</h3>
+       <p class="sub">Pick your files, then copy. Nothing leaves your computer except to your Vita.</p>${steps.join("")}
+       <div style="margin-top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn" id="goBtn">Copy to Vita</button><span id="goStatus" class="status"></span></div>
+       <div class="bar" id="prog" hidden><i></i></div><div id="log" class="log"></div></div>`
+     :`<div class="panel"><h3><span class="num">01</span>Copy files</h3><p class="sub" style="margin:0">There's no automatic setup for this port yet. Follow the steps on its official page.</p></div>`}
+     <div class="panel"><h3><span class="num">02</span>Install the VPK</h3>
+       <p class="sub" style="margin:0">Download the VPK from the official page, copy it to <code>ux0:downloads/</code> (or install it straight from VitaDB/VHBB), then highlight it in VitaShell and press <b>X</b>.
+       ${(p.plugins||[]).length?"<br><span class='warn'>Reboot your Vita afterwards so the new plugins load.</span>":""}</p>
+       ${p.vpkNote?`<p class="warn" style="margin:10px 0 0">${esc(p.vpkNote)}</p>`:""}</div>
+   </div><div>
+     <div class="panel"><h3>Get the port</h3>
+       ${link?`<a class="linkbtn" href="${esc(link)}" target="_blank" rel="noopener"><span>${p.github?"Official GitHub":"Port page"}</span><span>↗</span></a>`:""}
+       <a class="linkbtn" href="${vdb}" target="_blank" rel="noopener"><span>Search VitaDB</span><span>↗</span></a></div>
+     <div class="panel"><h3>Details</h3><dl class="facts">
+       ${p.port?`<dt>Port</dt><dd>${esc(p.port)}</dd>`:""}${p.author?`<dt>Author</dt><dd>${esc(p.author)}</dd>`:""}
+       ${p.stage?`<dt>Stage</dt><dd>${esc(p.stage)}</dd>`:""}${p.data?`<dt>Data folder</dt><dd><code>ux0:data/${esc(p.data.dest)}</code></dd>`:""}
+       ${(p.plugins||[]).length?`<dt>Plugins</dt><dd>${p.plugins.join(", ")}</dd>`:""}</dl>
+       ${p.notes?`<p class="status" style="margin:12px 0 0">${esc(p.notes)}</p>`:""}</div>
+   </div></div>`;
+  p._picked=p._picked||{};
+  document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>pick(+b.dataset.pick));
+  Object.keys(p._picked).forEach(i=>showPicked(+i));
+  const go=$("#goBtn"); if(go) go.onclick=runCopy;
+  updateGo();
+}
+
+async function pick(i){
+  const it = current.data.items[i];
+  try{
+    if(it.kind==="folder"){ current._picked[i] = await showDirectoryPicker({id:"src-"+i}); }
+    else{
+      const opts = it.accept ? {types:[{description:it.name, accept:{"application/octet-stream":[it.accept]}}]} : {};
+      [current._picked[i]] = await showOpenFilePicker(opts);
+    }
+    showPicked(i); updateGo();
+  }catch(e){ if(e.name!=="AbortError") alert(e.message); }
+}
+function showPicked(i){ const h=current._picked[i]; const el=$("#pk-"+i); if(el&&h){el.textContent="✓ "+h.name; el.className="status ok";} }
+function updateGo(){
+  const go=$("#goBtn"); if(!go) return;
+  const need=(current.data?.items||[]).length, got=Object.keys(current._picked||{}).length;
+  go.disabled = !vitaRoot || got<need;
+  $("#goStatus").textContent = !vitaRoot ? "Connect your Vita first" : got<need ? `Choose ${need-got} more` : "Ready";
+}
+
+async function connect(){
+  try{
+    const h = await showDirectoryPicker({id:"vita", mode:"readwrite"});
+    const names=[]; for await (const [n] of h.entries()) names.push(n.toLowerCase());
+    if(!names.includes("app") && !names.includes("data")){
+      if(!confirm(`"${h.name}" doesn't look like a Vita memory card (no app/ or data/ folder). Use it anyway?`)) return;
+    }
+    if(await h.requestPermission({mode:"readwrite"})!=="granted") throw new Error("Write permission was not granted");
+    vitaRoot = h;
+    $("#vitaStatus").className="pill on"; $("#vitaStatus").lastElementChild.textContent="Vita connected";
+    $("#connectBtn").textContent="Change drive"; $("#connectBtn").className="btn ghost"; updateGo();
+  }catch(e){ if(e.name!=="AbortError") alert(e.message); }
+}
+
+// ---- copying ---------------------------------------------------------------
+let total=0, done=0;
+const log = m => { const l=$("#log"); l.textContent += m+"\n"; l.scrollTop=l.scrollHeight; };
+async function dirPath(root, parts){ let d=root; for(const p of parts) d=await d.getDirectoryHandle(p,{create:true}); return d; }
+async function sizeOf(h){ if(h.kind==="file") return (await h.getFile()).size; let s=0; for await (const [,c] of h.entries()) s+=await sizeOf(c); return s; }
+async function copyFile(file, destDir, name){
+  const fh = await destDir.getFileHandle(name,{create:true});
+  const w = await fh.createWritable();
+  const reader = file.stream().getReader();
+  for(;;){ const {done:d,value}=await reader.read(); if(d) break; await w.write(value); done+=value.byteLength; $("#prog").firstElementChild.style.width=(100*done/total)+"%"; }
+  await w.close();
+}
+async function copyTree(src, destDir){
+  for await (const [n,c] of src.entries()){
+    if(c.kind==="file"){ await copyFile(await c.getFile(), destDir, n); }
+    else { await copyTree(c, await destDir.getDirectoryHandle(n,{create:true})); }
+  }
+}
+async function getPluginBlob(k){
+  try{ const r = await fetch("plugins/"+PLUGINS[k].file); if(r.ok) return await r.blob(); }catch(e){}
+  alert(`${PLUGINS[k].file} isn't bundled with this site. Download it from:\n${PLUGINS[k].page}\nthen pick the downloaded file.`);
+  const [h] = await showOpenFilePicker({types:[{description:PLUGINS[k].file, accept:{"application/octet-stream":[".skprx"]}}]});
+  return await h.getFile();
+}
+async function addToConfig(lines){
+  const tai = await vitaRoot.getDirectoryHandle("tai",{create:true});
+  let text = null;
+  try{ text = await (await (await tai.getFileHandle("config.txt")).getFile()).text(); }catch(e){}
+  if(text===null){
+    log("! No ux0:tai/config.txt — your plugins are probably set up in ur0:tai/config.txt, which USB mode can't reach.");
+    log("  Add these lines under *KERNEL in ur0:tai/config.txt with VitaShell:\n  "+lines.join("\n  "));
+    return false;
+  }
+  const missing = lines.filter(l => !text.split(/\r?\n/).some(x => x.trim().toLowerCase()===l.toLowerCase()));
+  if(!missing.length){ log("config.txt already has the plugin lines"); return true; }
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  let out;
+  if(/^\*KERNEL\s*$/m.test(text)) out = text.replace(/^\*KERNEL\s*$/m, m => m+eol+missing.join(eol));
+  else out = "*KERNEL"+eol+missing.join(eol)+eol+text;
+  // keep a backup first
+  const bak = await tai.getFileHandle("config.txt.bak",{create:true}); let w=await bak.createWritable(); await w.write(text); await w.close();
+  w = await (await tai.getFileHandle("config.txt")).createWritable(); await w.write(out); await w.close();
+  log("Added to ux0:tai/config.txt (backup saved as config.txt.bak): "+missing.join(", "));
+  log("  Note: if you also have ur0:tai/config.txt, the Vita uses that one instead — add the lines there too.");
+  return true;
+}
+
+async function runCopy(){
+  const p=current, go=$("#goBtn"); go.disabled=true; $("#log").textContent=""; $("#prog").hidden=false;
+  try{
+    total=0; done=0;
+    const blobs={};
+    for(const k of p.plugins||[]){ blobs[k]=await getPluginBlob(k); total+=blobs[k].size; }
+    for(const i in p._picked) total+=await sizeOf(p._picked[i]);
+    total=Math.max(total,1);
+    if(p.plugins?.length){
+      const tai = await vitaRoot.getDirectoryHandle("tai",{create:true});
+      for(const k of p.plugins){ await copyFile(blobs[k], tai, PLUGINS[k].file); log("✓ ux0:tai/"+PLUGINS[k].file); $("#pls-"+k).textContent="✓ Copied to ux0:tai"; $("#pls-"+k).className="status ok"; }
+      await addToConfig(p.plugins.map(k => "ux0:tai/"+PLUGINS[k].file));
+    }
+    if(p.data){
+      const base = await dirPath(vitaRoot, ["data", p.data.dest]);
+      for(const [i,it] of p.data.items.entries()){
+        const h=p._picked[i]; const dest = it.into ? await dirPath(base, it.into.split("/")) : base;
+        if(it.kind==="folder"){ await copyTree(h, await dest.getDirectoryHandle(it.name,{create:true})); log(`✓ ux0:data/${p.data.dest}/${it.name}/`); }
+        else { const name=it.saveAs||h.name; await copyFile(await h.getFile(), dest, name); log(`✓ ux0:data/${p.data.dest}/${name}`); }
+        $("#st-"+i).classList.add("done");
+      }
+    }
+    $("#prog").firstElementChild.style.width="100%"; $("#goStatus").textContent="Done — now install the VPK (step 02)"; $("#goStatus").className="status ok";
+  }catch(e){ log("✗ "+e.message); $("#goStatus").textContent="Copy failed — see log"; $("#goStatus").className="status bad"; }
+  go.disabled=false;
+}
+
+// ---- start -----------------------------------------------------------------
+(async function init(){
+  if(!window.showDirectoryPicker){
+    $("#connectBtn").disabled=true;
+    $("#vitaStatus").lastElementChild.textContent="Use Chrome or Edge on a computer";
+  }
+  $("#connectBtn").onclick=connect;
+  $("#q").oninput=renderList;
+  const sheet = await loadSheet();
+  const byName = new Map(CATALOG.map(p=>[p.name.toLowerCase(),p]));
+  ports = [...CATALOG];
+  for(const s of sheet){ const k=s.name.toLowerCase(); if(byName.has(k)){ const c=byName.get(k); for(const f in s) if(!c[f]&&s[f]) c[f]=s[f]; } else ports.push(s); }
+  ports.sort((a,b)=>a.name.localeCompare(b.name));
+  renderChips(); renderHero(); renderList();
+})();
+</script>
+</body>
+</html>
