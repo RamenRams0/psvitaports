@@ -56,6 +56,7 @@ nav .wrap{display:flex;align-items:center;gap:20px;height:64px}
 .rowhead{display:flex;align-items:baseline;gap:10px}.rowhead .sec{margin:34px 0 14px}
 .row{display:grid;grid-auto-flow:column;grid-auto-columns:220px;gap:18px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .row .tile{scroll-snap-align:start}
+.cover.img::before{display:none}
 .cover .ini{text-shadow:0 2px 18px rgba(0,0,0,.25)}
 .cover::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 80% 0%,rgba(255,255,255,.25),transparent 55%),repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 2px,transparent 2px 14px)}
 .cover .plat{position:absolute;right:10px;bottom:10px;font:600 11px ui-monospace,monospace;padding:3px 8px;border-radius:6px;background:rgba(10,17,32,.7);color:#dfe7f5}
@@ -202,8 +203,10 @@ let vitaRoot = null, ports = [], current = null;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const COVERS=["linear-gradient(135deg,#3d7bff,#8a5cff)","linear-gradient(135deg,#ff6b7a,#f5b94a)","linear-gradient(135deg,#38d39f,#3d7bff)","linear-gradient(135deg,#8a5cff,#ff6b7a)","linear-gradient(135deg,#f5b94a,#38d39f)","linear-gradient(135deg,#1fb6ff,#38d39f)"];
-const coverOf=p=>p.cover?`url('${p.cover}') center/cover`:COVERS[[...p.name].reduce((a,c)=>a+c.charCodeAt(0),0)%COVERS.length];
-const initials=p=>{if(p.cover)return"";const w=p.name.replace(/[^A-Za-z0-9 ]/g," ").split(" ").filter(x=>/^[A-Za-z]/.test(x)&&!/^(the|of|and|a)$/i.test(x));return (w.length>1?w[0][0]+w[1][0]:(w[0]||p.name).slice(0,2)).toUpperCase();};
+const safeImg=u=>{u=String(u||"").trim(); if(!/^https:\/\//i.test(u)) return ""; try{ return new URL(u).href.replace(/["'()\\\s]/g,c=>"%"+c.charCodeAt(0).toString(16).padStart(2,"0")); }catch(e){ return ""; } };
+const gradOf=p=>COVERS[[...p.name].reduce((a,c)=>a+c.charCodeAt(0),0)%COVERS.length];
+const coverOf=p=>{const u=safeImg(p.cover); return u?`url(${u}) center/cover no-repeat, ${gradOf(p)}`:gradOf(p);};
+const initials=p=>{if(safeImg(p.cover))return"";const w=p.name.replace(/[^A-Za-z0-9 ]/g," ").split(" ").filter(x=>/^[A-Za-z]/.test(x)&&!/^(the|of|and|a)$/i.test(x));return (w.length>1?w[0][0]+w[1][0]:(w[0]||p.name).slice(0,2)).toUpperCase();};
 const stageTag=s=>!s?"":`<span class="tag ${isWip(s)?"wip":"rel"}">${esc(s)}</span>`;
 let filter="All", platform="", sort="big";
 const isWip=st=>/wip|beta|early|alpha|announc|teaser|showcase|pre-release|question|\?/i.test(st||"");
@@ -237,7 +240,8 @@ async function loadSheet(){
       const devText = dev ? "" : get(r,"GitHub / Developer Page");
       let notes = get(r,"Known Issues / Notes"); if(/filter view/i.test(notes)) notes="";
       const proof = get(r,"Gameplay / Proof Link").split(/[\s,]+/).find(isUrl) || "";
-      return {name:get(r,"Game Name"), platform:get(r,"Original Platform"), stage:get(r,"Development Stage"),
+      const cover = get(r,"Cover Image URL").split(/\s+/).find(isUrl) || "";
+      return {name:get(r,"Game Name"), cover, platform:get(r,"Original Platform"), stage:get(r,"Development Stage"),
         playability:get(r,"Playability Status"), notes, proof,
         author: get(r,"Port Author(s)") || devText, port:get(r,"Port Name / Type"),
         verified:[get(r,"Last Verified By"),get(r,"Last Verified Date")].filter(Boolean).join(" · "),
@@ -260,7 +264,7 @@ function renderPlatforms(){
 }
 function tile(p){
   return `<div class="tile" data-i="${ports.indexOf(p)}">
-    <div class="cover" style="background:${coverOf(p)}"><span class="ini">${initials(p)}</span>
+    <div class="cover${safeImg(p.cover)?" img":""}" style="background:${coverOf(p)}"><span class="ini">${initials(p)}</span>
       <span class="badge">${hasRecipe(p)?'<span class="tag auto">Auto-copy</span>':""}</span>
       ${p.platform?`<span class="plat">${esc(p.platform)}</span>`:""}</div>
     <div class="meta"><b>${esc(p.name)}</b><small>${esc(p.author||portLabel(p)||(p.platform?p.platform+" port":""))}</small>
@@ -475,7 +479,7 @@ async function runCopy(){
   const byName = new Map(CATALOG.map(p=>[norm(p.name),p]));
   ports = [...CATALOG];
   for(const c of CATALOG) if(EXTRA_PLATFORM[c.name]) c.platform=EXTRA_PLATFORM[c.name];
-  for(const s of [...TRACKER, ...sheet]){ const k=norm(s.name); if(byName.has(k)){ const c=byName.get(k); for(const f in s){ if(s[f]==null||s[f]==="") continue; if(c[f]==null||c[f]===""||(s.fromSheet&&["stage","playability","notes","proof","verified"].includes(f)&&!c.data)) c[f]=s[f]; } } else { ports.push(s); byName.set(k,s); } }
+  for(const s of [...TRACKER, ...sheet]){ const k=norm(s.name); if(byName.has(k)){ const c=byName.get(k); for(const f in s){ if(s[f]==null||s[f]==="") continue; if(c[f]==null||c[f]===""||(s.fromSheet&&["stage","playability","notes","proof","verified","cover"].includes(f)&&!c.data)) c[f]=s[f]; } } else { ports.push(s); byName.set(k,s); } }
   ports.sort((a,b)=>a.name.localeCompare(b.name));
   renderChips(); renderPlatforms(); renderHero(); renderRows(); renderList();
 })();
