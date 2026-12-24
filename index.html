@@ -216,7 +216,13 @@ function parseCSV(t){const r=[];let row=[],f="",q=false;for(let i=0;i<t.length;i
  else if(c=='"')q=true;else if(c==','){row.push(f);f=""}else if(c=='\n'){row.push(f);r.push(row);row=[];f=""}else if(c!='\r')f+=c}
  if(f||row.length){row.push(f);r.push(row)}return r}
 
-const norm=n=>String(n||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+const _n=n=>String(n||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\(.*?\)/g,"").replace(/[^a-z0-9]/g,"");
+// Same port under different names in the built-in list vs the tracker sheet
+const ALIASES={"Sonic Adventure 2: Battle Definitive Edition":"Sonic Adventure 2: Battle","Deus Ex: The Fall":"Dues Ex: The Fall",
+ "Cars: The Videogame":"2006 Cars The Videogame","Gangstar Rio":"Gangstar Rio: City of Saints","Age of Empires II":"Age of Empires II: The Conquerors",
+ "Metroid Prime 2":"Metroid Prime 2: Echoes","Crazy Taxi":"Crazy Taxi Classic","Call of Duty: World at War: Zombies":"Call of Duty: World At War Zombies"};
+const _A=Object.fromEntries(Object.entries(ALIASES).map(([a,b])=>[_n(a),_n(b)]));
+const norm=n=>{const k=_n(n);return _A[k]||k;};
 async function loadSheet(){
   if(!SHEET_CSV_URL) return [];
   try{
